@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/order_notifier.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -96,6 +97,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         batch.delete(cartRef.doc(doc.id));
       }
       await batch.commit();
+      OrderNotifier.show(orderRef.id); // NEW: notification (never blocks the order)
       if (!mounted) return;
       showDialog<void>(
         context: context,

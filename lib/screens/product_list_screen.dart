@@ -4,6 +4,7 @@ import 'cart_screen.dart';
 import 'home_tab.dart';
 import 'login_screen.dart';
 import 'profile_tab.dart';
+import '../services/order_notifier.dart';
 
 /// Host screen: app bar on top, a tab in the middle, NavigationBar at the bottom.
 /// Tapping a tab swaps the middle widget; the app bar and bottom bar stay.
@@ -16,6 +17,13 @@ class ProductListScreen extends StatefulWidget {
 
 class _ProductListScreenState extends State<ProductListScreen> {
   int _index = 0; // 0 = Home, 1 = Profile
+
+  @override
+  void initState() {
+    super.initState();
+    // Android 13+: shows "Allow ShopEase to send you notifications?" until decided.
+    OrderNotifier.askPermission();
+  }
 
   Future<void> _logout() async {
     await FirebaseAuth.instance.signOut();
