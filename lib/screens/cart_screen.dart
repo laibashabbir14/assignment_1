@@ -93,7 +93,7 @@ class CartScreen extends StatelessWidget {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
-                color: const Color(0xFFEFE7DF),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   _totalRow('Subtotal', 'Rs $subtotal'),
                   const SizedBox(height: 6),

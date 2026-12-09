@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../theme_controller.dart';
+import 'login_screen.dart';
 
 /// The Profile tab: shows the user's email and lets them edit
 /// name, phone, city and address (stored in users/{uid}).
@@ -75,6 +79,31 @@ class _ProfileTabState extends State<ProfileTab> {
     }
   }
 
+  // Opens the system share sheet (WhatsApp, Gmail, ...).
+  Future<void> _shareApp() async {
+    await Share.share('I shop on ShopEase. Try it!');
+  }
+
+  // Opens an email app with the address and subject filled in.
+  Future<void> _contactSupport() async {
+    final mail = Uri.parse('mailto:support@shopease.pk?subject=ShopEase%20help');
+    try {
+      final opened = await launchUrl(mail);
+      if (!opened && mounted) _showMessage('No email app found');
+    } catch (_) {
+      if (mounted) _showMessage('No email app found');
+    }
+  }
+
+  Future<void> _logout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
   void _showMessage(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
@@ -115,7 +144,38 @@ class _ProfileTabState extends State<ProfileTab> {
                     : const Text('SAVE PROFILE'),
               ),
             ),
-            // Step 4 adds the settings section here.
+            const SizedBox(height: 32),
+            const Text('Settings',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            // Dark mode: saved with SharedPreferences inside ThemeController.
+            ValueListenableBuilder<ThemeMode>(
+              valueListenable: ThemeController.mode,
+              builder: (context, mode, _) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Dark mode'),
+                value: mode == ThemeMode.dark,
+                onChanged: (on) => ThemeController.setDark(on),
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.share_outlined),
+              title: const Text('Share ShopEase'),
+              onTap: _shareApp,
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.support_agent_outlined),
+              title: const Text('Contact support'),
+              onTap: _contactSupport,
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.logout),
+              title: const Text('Log out'),
+              onTap: _logout,
+            ),
           ],
         ),
       ),
