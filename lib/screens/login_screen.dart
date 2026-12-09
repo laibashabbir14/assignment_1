@@ -60,12 +60,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const coffee = Color(0xFF49372D);
     const caramel = Color(0xFFA66F4D);
-    const cream = Color(0xFFF7F1E8);
+    final textColor = Theme.of(context).colorScheme.onSurface;
 
     return Scaffold(
-      backgroundColor: cream,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -75,15 +73,15 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.shopping_bag_outlined,
-                      size: 76, color: coffee),
+                  Icon(Icons.shopping_bag_outlined,
+                      size: 76, color: textColor),
                   const SizedBox(height: 12),
-                  const Text('Welcome to ShopEase',
+                  Text('Welcome to ShopEase',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 27,
                           fontWeight: FontWeight.bold,
-                          color: coffee)),
+                          color: textColor)),
                   const SizedBox(height: 8),
                   const Text('Sign in to continue shopping',
                       textAlign: TextAlign.center,
