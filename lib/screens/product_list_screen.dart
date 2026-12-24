@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'cart_screen.dart';
 import 'home_tab.dart';
 import 'login_screen.dart';
+import 'orders_tab.dart';
 import 'profile_tab.dart';
 import '../services/order_notifier.dart';
 
@@ -16,7 +17,7 @@ class ProductListScreen extends StatefulWidget {
 }
 
 class _ProductListScreenState extends State<ProductListScreen> {
-  int _index = 0; // 0 = Home, 1 = Profile
+  int _index = 0; // 0 = Home, 1 = Orders, 2 = Profile
 
   @override
   void initState() {
@@ -70,12 +71,17 @@ class _ProductListScreenState extends State<ProductListScreen> {
         ],
       ),
       // Like fragment replace(): show one tab at a time.
-      body: _index == 0 ? const HomeTab() : const ProfileTab(),
+      body: switch (_index) {
+        0 => const HomeTab(),
+        1 => const OrdersTab(),
+        _ => const ProfileTab(),
+      },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Orders'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
