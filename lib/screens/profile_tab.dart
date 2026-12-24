@@ -3,7 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../services/location_service.dart';
 import '../theme_controller.dart';
+import 'location_picker_screen.dart';
 import 'login_screen.dart';
 
 /// The Profile tab: shows the user's email and lets them edit
@@ -22,6 +24,7 @@ class _ProfileTabState extends State<ProfileTab> {
   final _city = TextEditingController();
   final _address = TextEditingController();
   bool _saving = false;
+  DeliveryLocation? _location; // pin saved from Settings
 
   late final User _user = FirebaseAuth.instance.currentUser!;
   late final DocumentReference<Map<String, dynamic>> _userRef =
@@ -52,6 +55,7 @@ class _ProfileTabState extends State<ProfileTab> {
       _phone.text = data['phone']?.toString() ?? '';
       _city.text = data['city']?.toString() ?? '';
       _address.text = data['address']?.toString() ?? '';
+      setState(() => _location = DeliveryLocation.fromMap(data['location']));
     } catch (_) {
       if (!mounted) return;
       _showMessage('Could not load your profile.');
@@ -76,6 +80,37 @@ class _ProfileTabState extends State<ProfileTab> {
       _showMessage('Could not save, try again');
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  // Opens the map, then saves the chosen spot for checkout.
+  Future<void> _pickLocation() async {
+    final picked = await Navigator.push<DeliveryLocation>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => LocationPickerScreen(initialPoint: _location?.point)),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _location = picked;
+      if (picked.city.isNotEmpty) _city.text = picked.city;
+      if (picked.street.isNotEmpty) _address.text = picked.street;
+    });
+    try {
+      // mergeFields replaces the whole location, so no old address is left in it.
+      await _userRef.set({
+        'location': picked.toMap(),
+        if (picked.city.isNotEmpty) 'city': picked.city,
+        if (picked.street.isNotEmpty) 'address': picked.street,
+      }, SetOptions(mergeFields: [
+        'location',
+        if (picked.city.isNotEmpty) 'city',
+        if (picked.street.isNotEmpty) 'address',
+      ]));
+      if (!mounted) return;
+      _showMessage('Location saved');
+    } catch (_) {
+      if (mounted) _showMessage('Could not save location, try again');
     }
   }
 
@@ -157,6 +192,22 @@ class _ProfileTabState extends State<ProfileTab> {
                 value: mode == ThemeMode.dark,
                 onChanged: (on) => ThemeController.setDark(on),
               ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.map_outlined),
+              title: const Text('My location'),
+              subtitle: Text(
+                _location == null
+                    ? 'Set your delivery location on the map'
+                    : [_location!.street, _location!.city]
+                            .where((part) => part.isNotEmpty)
+                            .join(', '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _pickLocation,
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,

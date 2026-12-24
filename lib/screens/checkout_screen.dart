@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/location_service.dart';
 import '../services/order_notifier.dart';
+import 'location_picker_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -20,11 +22,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _readingCart = true;
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _cartDocs = [];
   int _subtotal = 0;
+  DeliveryLocation? _location; // map pin sent with the order
 
   @override
   void initState() {
     super.initState();
     _loadCart();
+    _loadSavedDetails();
   }
 
   @override
@@ -47,6 +51,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ((data['quantity'] as num?)?.toInt() ?? 1);
     }
     setState(() => _readingCart = false);
+  }
+
+  // Fill empty fields with the details saved in Profile / Settings.
+  Future<void> _loadSavedDetails() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      if (!mounted) return;
+      final data = doc.data() ?? {};
+      void fill(TextEditingController field, String key) {
+        if (field.text.isEmpty) field.text = data[key]?.toString() ?? '';
+      }
+      fill(_name, 'name');
+      fill(_phone, 'phone');
+      fill(_city, 'city');
+      fill(_address, 'address');
+      setState(() => _location ??= DeliveryLocation.fromMap(data['location']));
+    } catch (_) {
+      // The user can still type the details.
+    }
+  }
+
+  Future<void> _pickLocation() async {
+    final picked = await Navigator.push<DeliveryLocation>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => LocationPickerScreen(initialPoint: _location?.point)),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _location = picked;
+      // Clear first: an old address must not stay with a new pin.
+      _city.text = picked.city;
+      _address.text = picked.street;
+    });
   }
 
   Future<void> _placeOrder() async {
@@ -84,6 +124,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         'phone': _phone.text.trim(),
         'city': _city.text.trim(),
         'street': _address.text.trim(),
+        if (_location != null) 'lat': _location!.point.latitude,
+        if (_location != null) 'lng': _location!.point.longitude,
       },
       'paymentMethod': 'COD',
       'status': 'placed',
@@ -138,6 +180,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const Text('Delivery details', style: TextStyle(
                     fontSize: 20, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
+                  Card(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.location_on_outlined,
+                              color: Color(0xFFA66F4D)),
+                          title: Text(_location == null
+                              ? 'Choose location on map'
+                              : 'Location selected'),
+                          subtitle: Text(_location == null
+                              ? 'Or use your current location'
+                              : 'Tap to change'),
+                          trailing: const Icon(Icons.map_outlined),
+                          onTap: _loading ? null : _pickLocation,
+                        ),
+                        if (_location != null)
+                          TextButton(
+                            onPressed: () => setState(() => _location = null),
+                            child: const Text('Remove map pin'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   _field(_name, 'Full name', Icons.person_outline),
                   _field(_phone, 'Phone (03xxxxxxxxx)', Icons.phone_outlined,
                     keyboard: TextInputType.phone,
